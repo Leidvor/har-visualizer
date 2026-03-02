@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HAR Visualizer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">HAR Visualizer <span class="pill badge">offline</span></div>
+    <div class="right"><span id="loadedInfo" class="muted">No HAR loaded</span></div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h2>Load a HAR</h2>
+      <div class="row">
+        <input id="fileInput" type="file" accept=".har,application/json" />
+        <label class="check">
+          <input id="safeMode" type="checkbox" checked />
+          Safe mode (mask query + sensitive headers)
+        </label>
+        <button id="btnLoad">Load</button>
+      </div>
+      <div id="loadMsg" class="muted"></div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h3>Summary</h3>
+        <div id="summary" class="summary"></div>
+        <div id="latency" class="muted" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="card">
+        <h3>Support filters</h3>
+
+        <!-- Quick filters (L1) -->
+        <div class="quick-filters" aria-label="Quick filters">
+          <button class="pill pill-btn active" data-preset="all" type="button">All</button>
+          <button class="pill pill-btn" data-preset="errors" type="button">Errors</button>
+          <button class="pill pill-btn" data-preset="5xx" type="button">5xx</button>
+          <button class="pill pill-btn" data-preset="4xx" type="button">4xx</button>
+          <button class="pill pill-btn" data-preset="slow" type="button">Slow &gt; 1s</button>
+          <button class="pill pill-btn" data-preset="auth" type="button">401/403</button>
+        </div>
+
+        <!-- Search -->
+        <div class="filters">
+          <input id="qSearch" placeholder="Search (host, path…)" />
+        </div>
+
+        <!-- Active filters bar -->
+        <div class="row" style="justify-content: space-between; margin-top: 10px;">
+          <div id="activeFilters" class="active-filters"></div>
+          <button id="btnClearFilters" class="btn-ghost" type="button">Clear</button>
+        </div>
+
+        <!-- Advanced filters collapsible -->
+        <details id="advancedFilters" class="advanced">
+          <summary>Advanced filters</summary>
+
+          <div class="filters" style="margin-top:10px;">
+            <div class="row">
+              <input id="qHost" placeholder="Host (exact)" />
+              <input id="qMethod" placeholder="Method (GET/POST…)" />
+              <input id="qType" placeholder="Type (json, script…)" />
+            </div>
+
+            <div class="row">
+              <input id="qStatusMin" placeholder="Status min" type="number" />
+              <input id="qStatusMax" placeholder="Status max" type="number" />
+              <input id="qMinMs" placeholder="Min ms" type="number" />
+            </div>
+
+            <label class="check">
+              <input id="qOnlyErrors" type="checkbox" />
+              Only errors (>= 400)
+            </label>
+
+            <div class="row">
+              <select id="qSort">
+                <option value="started">Sort: started</option>
+                <option value="duration">Sort: duration</option>
+                <option value="status">Sort: status</option>
+                <option value="size">Sort: size</option>
+              </select>
+              <label class="check"><input id="qDesc" type="checkbox" /> Desc</label>
+            </div>
+          </div>
+        </details>
+
+        <!-- Optional manual refresh (kept, but not required) -->
+        <div class="row" style="margin-top: 12px;">
+          <button id="btnRefresh" type="button">Refresh</button>
+          <span class="muted small">Filters auto-apply after a short delay.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="split">
+      <div class="card">
+        <h3>Endpoints (aggregated)</h3>
+        <div class="tableWrap">
+          <table id="endpointsTable">
+            <thead>
+              <tr>
+                <th>m</th><th>host</th><th>path</th>
+                <th>count</th><th>errors</th><th>err%</th>
+                <th>avg</th><th>p95</th><th>max</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div id="endpointsInfo" class="muted"></div>
+      </div>
+
+      <div class="card">
+        <h3>Requests (detail)</h3>
+        <div class="tableWrap">
+          <table id="entriesTable">
+            <thead>
+              <tr>
+                <th>time</th><th>m</th><th>host</th><th>path</th><th>st</th><th>type</th><th>ms</th><th>size</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <!-- Pagination controls -->
+        <div class="pager" aria-label="Entries pagination">
+          <div class="pager-left">
+            <button id="btnPrevPage" class="btn-ghost" type="button">Prev</button>
+            <button id="btnNextPage" class="btn-ghost" type="button">Next</button>
+            <span id="pageInfo" class="muted small"></span>
+
+            <span class="muted small">Go to</span>
+            <input id="gotoPage" class="pager-input" type="number" min="1" step="1" placeholder="Page" />
+          </div>
+          <div class="pager-right">
+            <label class="muted small" for="pageSize">Rows per page</label>
+            <select id="pageSize">
+              <option value="50">50</option>
+              <option value="100">100</option>
+              <option value="200" selected>200</option>
+              <option value="500">500</option>
+              <option value="1000">1000</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="tableInfo" class="muted"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Detail</h3>
+      <div class="row">
+        <button id="btnCurl" class="btn" type="button" disabled>Copy as cURL</button>
+        <span id="curlMsg" class="muted"></span>
+      </div>
+      <pre id="detail" class="pre">Select a request…</pre>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

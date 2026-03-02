@@ -1,0 +1,50 @@
+@app.get("/api/entries")
+def entries(
+    search: str | None = None,
+    host: str | None = None,
+    method: str | None = None,
+    typ: str | None = None,
+    status_min: int | None = None,
+    status_max: int | None = None,
+    min_ms: float | None = None,
+    only_errors: bool = False,
+    sort: str | None = Query("started", description="started|duration|status|size"),
+    desc: bool = False,
+    limit: int = Query(5000, ge=1, le=20000),
+):
+    items = list(filter_entries(
+        STATE["entries"],
+        search=search,
+        host=host,
+        method=method,
+        typ=typ,
+        status_min=status_min,
+        status_max=status_max,
+        min_ms=min_ms,
+        only_errors=only_errors,
+    ))
+
+    key_map = {
+        "started": lambda e: float(e.get("started_ms") or 0),
+        "duration": lambda e: float(e.get("duration_ms") or 0),
+        "status": lambda e: int(e.get("status") or 0),
+        "size": lambda e: int(e.get("size") or -1),
+    }
+    key = key_map.get((sort or "started").lower(), key_map["started"])
+    items.sort(key=key, reverse=bool(desc))
+
+    rows = []
+    for e in items[:limit]:
+        rows.append({
+            "id": e["id"],
+            "startedDateTime": e["startedDateTime"],
+            "method": e["method"],
+            "host": e["host"],
+            "path": e["path"],
+            "status": e["status"],
+            "type": e["type"],
+            "duration_ms": e["duration_ms"],
+            "size": e["size"],
+        })
+
+    return {"ok": True, "count": len(items), "rows": rows}

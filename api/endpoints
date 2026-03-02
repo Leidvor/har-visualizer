@@ -1,0 +1,35 @@
+@app.get("/api/endpoints")
+def endpoints(
+    search: str | None = None,
+    host: str | None = None,
+    method: str | None = None,
+    status_min: int | None = None,
+    min_ms: float | None = None,
+    only_errors: bool = False,
+    sort: str | None = Query("error_rate", description="error_rate|count|avg|p95|max"),
+    desc: bool = True,
+    limit: int = Query(2000, ge=1, le=20000),
+):
+    # on filtre d’abord les entries brutes, puis on agrège
+    filtered = list(filter_entries(
+        STATE["entries"],
+        search=search,
+        host=host,
+        method=method,
+        status_min=status_min,
+        min_ms=min_ms,
+        only_errors=only_errors
+    ))
+    aggr = aggregate_endpoints(filtered)
+
+    key_map = {
+        "error_rate": lambda r: float(r.get("error_rate") or 0),
+        "count": lambda r: int(r.get("count") or 0),
+        "avg": lambda r: int(r.get("avg_ms") or 0),
+        "p95": lambda r: int(r.get("p95_ms") or 0),
+        "max": lambda r: int(r.get("max_ms") or 0),
+    }
+    key = key_map.get((sort or "error_rate").lower(), key_map["error_rate"])
+    aggr.sort(key=key, reverse=bool(desc))
+
+    return {"ok": True, "count": len(aggr), "rows": aggr[:limit]}
