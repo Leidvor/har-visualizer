@@ -91,7 +91,7 @@ To copy cURL:
 - Select a request
 - Click **Copy as cURL**
 
-## Windows SmartScreen (unsigned executable)
+### Windows SmartScreen (unsigned executable)
 
 Because the executable is not code-signed, Windows may show a SmartScreen warning the first time you run it.
 
