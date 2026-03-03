@@ -1,25 +1,53 @@
+# app/launcher.py
+import os
 import socket
 import threading
-import webbrowser
 import time
+import webbrowser
+
 import uvicorn
 
-def pick_free_port() -> int:
-    s = socket.socket()
-    s.bind(("127.0.0.1", 0))
-    port = s.getsockname()[1]
-    s.close()
-    return port
 
-def open_browser_when_ready(port: int):
-    # petite attente + open
-    time.sleep(0.8)
-    webbrowser.open(f"http://127.0.0.1:{port}", new=1)
+def _pick_free_port() -> int:
+    """
+    Pick an available localhost port (best-effort).
+    """
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        return int(s.getsockname()[1])
+
 
 def main():
-    port = 6441
-    threading.Thread(target=open_browser_when_ready, args=(port,), daemon=True).start()
-    uvicorn.run("app.main:app", host="127.0.0.1", port=port, log_level="info")
+    # IMPORTANT for PyInstaller:
+    # Avoid uvicorn.run("app.main:app", ...) which relies on dynamic import from string.
+    # Instead import the FastAPI app object directly.
+    from app.main import app as fastapi_app
+
+    host = "127.0.0.1"
+    port = _pick_free_port()
+
+    url = f"http://{host}:{port}"
+    print(f"[HAR Visualizer] Starting server on {url}")
+
+    # Open the browser shortly after startup (non-blocking)
+    def _open_browser():
+        time.sleep(0.8)
+        try:
+            webbrowser.open(url)
+        except Exception:
+            pass
+
+    threading.Thread(target=_open_browser, daemon=True).start()
+
+    # Run Uvicorn with the app object (no dynamic import)
+    uvicorn.run(
+        fastapi_app,
+        host=host,
+        port=port,
+        log_level="info",
+        access_log=False,
+    )
+
 
 if __name__ == "__main__":
     main()
