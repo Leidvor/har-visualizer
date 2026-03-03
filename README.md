@@ -93,6 +93,18 @@ To copy cURL:
 
 ---
 
+## Windows SmartScreen (unsigned executable)
+
+Because the executable is not code-signed, Windows may show a SmartScreen warning the first time you run it.
+
+Steps:
+- Click **More info**
+- Click **Run anyway**
+
+If your company environment blocks unknown executables, ask IT to whitelist the file hash or the release ZIP.
+
+---
+
 ## Usage (for developers)
 
 PowerShell (Windows):
